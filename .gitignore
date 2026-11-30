@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+*.log
+
+# Environment secrets (NEVER commit real keys, JWTs, or private keys)
+.env
+backend/.env
+blockchain/.env
+
+# SQLite database & local temporary firmware storage
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+backend/uploads/
+
+# Node.js / Hardhat
+node_modules/
+blockchain/node_modules/
+blockchain/artifacts/
+blockchain/cache/
+blockchain/typechain-types/
+coverage/
+coverage.json
+
+# IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db
