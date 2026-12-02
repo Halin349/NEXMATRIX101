@@ -71,6 +71,13 @@ class DeviceResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class DeviceListResponse(BaseModel):
+    """List wrapper for registered devices."""
+
+    count: int
+    items: list[DeviceResponse]
+
+
 class BlockchainStatusResponse(BaseModel):
     """Connection and deployment status for the active Ethereum/Hardhat network."""
 
@@ -90,6 +97,14 @@ class BlockchainRegisterRequest(BaseModel):
 
     device_id: str
     firmware_version: str
+    ipfs_cid: str | None = None
+
+
+class FirmwareRegisterBody(BaseModel):
+    """Optional request payload for POST /api/firmware/{device_id}/register."""
+
+    firmware_version: str | None = None
+    ipfs_cid: str | None = None
 
 
 class BlockchainMetadataResponse(BaseModel):
@@ -132,6 +147,23 @@ class BlockchainTransactionListResponse(BaseModel):
     items: list[BlockchainTransactionResponse]
 
 
+class BlockchainRegistrationResponse(BaseModel):
+    """Response returned after successful on-chain firmware registration."""
+
+    message: str
+    firmware: FirmwareRecordResponse
+    transaction: BlockchainTransactionResponse
+
+
+class DeviceVerificationRequest(BaseModel):
+    """Verification payload when device_id is supplied in the URL path."""
+
+    firmware_version: str
+    reported_hash: str
+    device_reported_status: str = "UNKNOWN"
+    device_id: str | None = None
+
+
 class VerificationRequest(BaseModel):
     """Request payload submitted by ESP32 (or test simulator) to verify firmware."""
 
@@ -165,5 +197,25 @@ class VerificationHistoryResponse(BaseModel):
     device_id: str
     count: int
     items: list[VerificationResponse]
+
+
+class VerificationListResponse(BaseModel):
+    """Global verification log list across all devices."""
+
+    count: int
+    items: list[VerificationResponse]
+
+
+class DashboardSummaryResponse(BaseModel):
+    """Aggregated system metrics for the Admin Dashboard overview."""
+
+    total_devices: int
+    total_firmware_versions: int
+    total_blockchain_registrations: int
+    total_verifications: int
+    successful_verifications: int
+    failed_verifications: int
+    ipfs_configured: bool
+    blockchain_status: BlockchainStatusResponse
 
 

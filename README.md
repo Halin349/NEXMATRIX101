@@ -78,7 +78,8 @@ firmware-integrity-system/
 ├── frontend/               # Admin Dashboard (HTML, CSS, Vanilla JS)
 ├── docs/
 │   └── TEAM_HANDOFF.md     # Hardware/Software integration contract for ESP32 team
-├── scripts/                # Software helper scripts & ESP32 verification simulator
+├── scripts/
+│   └── esp32_simulator.py  # Software-side ESP32 verification simulator
 ├── .gitignore
 └── README.md
 ```

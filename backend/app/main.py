@@ -5,10 +5,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
+from app.api.blockchain import router as blockchain_router
 from app.api.firmware import router as firmware_router
-from app.core.config import configure_logging, settings
+from app.api.verification import router as verification_router
+from app.core.config import FRONTEND_DIR, configure_logging, settings
 from app.database.connection import check_db_health, init_db
 from app.database.schemas import (
     DatabaseHealth,
@@ -40,15 +43,36 @@ app = FastAPI(
 )
 
 app.include_router(firmware_router)
+app.include_router(blockchain_router)
+app.include_router(verification_router)
+
+if (FRONTEND_DIR / "css").exists():
+    app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="frontend-css")
+if (FRONTEND_DIR / "js").exists():
+    app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="frontend-js")
 
 
-@app.get("/", tags=["System"])
-def root() -> dict[str, str]:
-    """Provide helpful entry links before the Phase 7 dashboard UI is mounted."""
+@app.get("/", include_in_schema=False)
+def root():
+    """Serve the NEXMATRIX Admin Dashboard UI, or API metadata if unavailable."""
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.exists():
+        return FileResponse(index_file)
     return {
         "message": "Firmware Integrity Verification System API is running.",
         "health": "/api/health",
         "docs": "/docs",
+    }
+
+
+@app.get("/api/info", tags=["System"])
+def api_info() -> dict[str, str]:
+    """Return basic API entry points."""
+    return {
+        "message": "Firmware Integrity Verification System API is running.",
+        "health": "/api/health",
+        "docs": "/docs",
+        "dashboard": "/",
     }
 
 

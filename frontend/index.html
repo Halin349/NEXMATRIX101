@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXMATRIX — Firmware Integrity Verification Console</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NX</div>
+        <div>
+          <div class="brand-title">NEXMATRIX</div>
+          <div class="brand-sub">Firmware Trust Console</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <a href="#overview" class="nav-item active" data-section="overview">
+          <span class="nav-dot"></span> Overview
+        </a>
+        <a href="#firmware" class="nav-item" data-section="firmware">
+          <span class="nav-dot"></span> Firmware Management
+        </a>
+        <a href="#devices" class="nav-item" data-section="devices">
+          <span class="nav-dot"></span> Device Management
+        </a>
+        <a href="#blockchain" class="nav-item" data-section="blockchain">
+          <span class="nav-dot"></span> Blockchain Status
+        </a>
+        <a href="#verification" class="nav-item" data-section="verification">
+          <span class="nav-dot"></span> Firmware Verification
+        </a>
+        <a href="#history" class="nav-item" data-section="history">
+          <span class="nav-dot"></span> Verification History
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta-label">Quick Links</div>
+        <a class="sidebar-link" href="/docs" target="_blank" rel="noopener">Swagger API Docs ↗</a>
+        <a class="sidebar-link" href="/api/health" target="_blank" rel="noopener">Health JSON ↗</a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-status">
+          <span id="pill-api" class="status-pill pill-neutral">API: Checking…</span>
+          <span id="pill-chain" class="status-pill pill-neutral">Blockchain: Checking…</span>
+          <span id="pill-ipfs" class="status-pill pill-neutral">IPFS/Pinata: Checking…</span>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="api-key-box" title="Stored in browser sessionStorage only; never hardcoded.">
+            <label for="admin-api-key-input" class="sr-only">Admin X-API-Key</label>
+            <input
+              id="admin-api-key-input"
+              type="password"
+              placeholder="Enter Admin X-API-Key…"
+              autocomplete="off"
+            />
+            <button id="save-api-key-btn" class="btn btn-secondary btn-sm" type="button">Set Key</button>
+          </div>
+          <label class="auto-refresh-toggle">
+            <input id="auto-refresh-checkbox" type="checkbox" checked />
+            <span>Auto (15s)</span>
+          </label>
+          <button id="refresh-all-btn" class="btn btn-primary btn-sm" type="button">
+            ↻ Refresh
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Alert / Toast Area -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+      <div id="global-error-banner" class="error-banner hidden"></div>
+
+      <main class="content">
+        <!-- 1. OVERVIEW SECTION -->
+        <section id="section-overview" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Security Overview</h1>
+              <p class="section-desc">Real-time firmware integrity metrics across SQLite, IPFS, and FirmwareRegistry.sol.</p>
+            </div>
+            <span id="last-updated-label" class="muted-mono">Last synced: —</span>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-label">Registered Devices</div>
+              <div id="kpi-devices" class="kpi-value">—</div>
+              <div class="kpi-foot">Tracked ESP32 hardware nodes</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Firmware Versions</div>
+              <div id="kpi-firmware" class="kpi-value">—</div>
+              <div class="kpi-foot">SHA-256 indexed binaries</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">On-Chain Registrations</div>
+              <div id="kpi-onchain" class="kpi-value accent-cyan">—</div>
+              <div class="kpi-foot">Confirmed in FirmwareRegistry</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Verified Checks</div>
+              <div id="kpi-verified" class="kpi-value accent-green">—</div>
+              <div class="kpi-foot">Authentic firmware boot/check</div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-label">Failed / Alerts</div>
+              <div id="kpi-failed" class="kpi-value accent-red">—</div>
+              <div class="kpi-foot">Mismatch, unregistered, or offline</div>
+            </article>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent Activity Feed</h2>
+              <span class="badge badge-info">Live Audit Stream</span>
+            </div>
+            <div id="recent-activity-list" class="activity-list">
+              <div class="empty-state">Loading recent system activity…</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. FIRMWARE MANAGEMENT SECTION -->
+        <section id="section-firmware" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Firmware Management</h1>
+              <p class="section-desc">Upload compiled <code>.bin</code> binaries, calculate SHA-256, pin to IPFS, and register on-chain.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Upload Firmware Binary</h2>
+                <span class="badge badge-warn">Admin Key Required</span>
+              </div>
+              <form id="firmware-upload-form" class="form-stack">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="upload-device-id">Device ID *</label>
+                    <input id="upload-device-id" name="device_id" type="text" placeholder="ESP32-NODE-01" required />
+                  </div>
+                  <div class="field">
+                    <label for="upload-version">Firmware Version (SemVer) *</label>
+                    <input id="upload-version" name="firmware_version" type="text" placeholder="1.0.0" required />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="upload-device-name">Device Name (Optional)</label>
+                    <input id="upload-device-name" name="device_name" type="text" placeholder="Lab Gateway Node" />
+                  </div>
+                  <div class="field">
+                    <label for="upload-hw-type">Hardware Type</label>
+                    <input id="upload-hw-type" name="hardware_type" type="text" value="ESP32-DevKit-V1" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="upload-file">Compiled Firmware (.bin, max 16 MB) *</label>
+                  <input id="upload-file" name="file" type="file" accept=".bin" required />
+                </div>
+                <label class="checkbox-row">
+                  <input id="upload-pin-ipfs" name="pin_to_ipfs" type="checkbox" />
+                  <span>Immediately pin to Pinata/IPFS (requires <code>PINATA_JWT</code> on backend)</span>
+                </label>
+                <div class="form-actions">
+                  <button id="upload-submit-btn" class="btn btn-primary" type="submit">
+                    Upload &amp; Compute SHA-256
+                  </button>
+                </div>
+              </form>
+              <div id="upload-result-box" class="result-box hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>On-Chain Registration Helper</h2>
+                <span class="badge badge-info">Smart Contract Write</span>
+              </div>
+              <p class="muted-text">
+                Select any uploaded firmware row below and click <strong>Register On-Chain</strong>. If Pinata is not configured, you may optionally supply a valid IPFS CID directly for local Hardhat registration.
+              </p>
+              <form id="manual-register-form" class="form-stack">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="reg-device-id">Device ID *</label>
+                    <input id="reg-device-id" type="text" placeholder="ESP32-NODE-01" required />
+                  </div>
+                  <div class="field">
+                    <label for="reg-version">Version *</label>
+                    <input id="reg-version" type="text" placeholder="1.0.0" required />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="reg-cid">Optional IPFS CID (if not yet pinned)</label>
+                  <input id="reg-cid" type="text" placeholder="bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi" />
+                </div>
+                <div class="form-actions">
+                  <button id="manual-register-btn" class="btn btn-cyan" type="submit">
+                    Register Firmware on Blockchain
+                  </button>
+                </div>
+              </form>
+              <div id="register-result-box" class="result-box hidden"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Firmware Registry Inventory</h2>
+              <span id="firmware-count-badge" class="badge badge-neutral">0 records</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>Version</th>
+                    <th>File &amp; Size</th>
+                    <th>SHA-256 Digest</th>
+                    <th>IPFS CID</th>
+                    <th>Blockchain</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="firmware-table-body">
+                  <tr><td colspan="7" class="empty-cell">Loading firmware records…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DEVICE MANAGEMENT SECTION -->
+        <section id="section-devices" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Device Management</h1>
+              <p class="section-desc">Registered ESP32 devices and their latest tracked firmware releases.</p>
+            </div>
+            <span id="devices-count-badge" class="badge badge-neutral">0 devices</span>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device ID</th>
+                    <th>Friendly Name</th>
+                    <th>Hardware Type</th>
+                    <th>Latest Version</th>
+                    <th>Registered</th>
+                    <th>Last Updated</th>
+                    <th>Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="devices-table-body">
+                  <tr><td colspan="7" class="empty-cell">Loading devices…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. BLOCKCHAIN STATUS SECTION -->
+        <section id="section-blockchain" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Blockchain Status &amp; Ledger</h1>
+              <p class="section-desc">Live connection to Hardhat/EVM RPC, deployed <code>FirmwareRegistry.sol</code>, and transaction receipts.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Contract &amp; Node Telemetry</h2>
+                <span id="chain-badge-status" class="badge badge-neutral">Checking…</span>
+              </div>
+              <dl id="blockchain-telemetry-dl" class="telemetry-list">
+                <div><dt>RPC Endpoint</dt><dd id="bc-rpc">—</dd></div>
+                <div><dt>Chain ID</dt><dd id="bc-chain-id">—</dd></div>
+                <div><dt>Latest Block</dt><dd id="bc-block">—</dd></div>
+                <div><dt>Contract Address</dt><dd id="bc-contract" class="mono">—</dd></div>
+                <div><dt>Contract Owner</dt><dd id="bc-owner" class="mono">—</dd></div>
+                <div><dt>On-Chain Registrations</dt><dd id="bc-total">—</dd></div>
+              </dl>
+              <div id="bc-error-box" class="inline-alert hidden"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>On-Chain Metadata Inspector</h2>
+                <span class="badge badge-info">Direct Contract Call</span>
+              </div>
+              <form id="onchain-lookup-form" class="form-stack">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="lookup-device-id">Device ID</label>
+                    <input id="lookup-device-id" type="text" placeholder="ESP32-NODE-01" required />
+                  </div>
+                  <div class="field">
+                    <label for="lookup-version">Version</label>
+                    <input id="lookup-version" type="text" placeholder="1.0.0" required />
+                  </div>
+                </div>
+                <button class="btn btn-secondary" type="submit">Query Smart Contract</button>
+              </form>
+              <pre id="onchain-lookup-result" class="code-output hidden"></pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Smart Contract Transaction History</h2>
+              <span id="tx-count-badge" class="badge badge-neutral">0 transactions</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device &amp; Version</th>
+                    <th>Tx Hash</th>
+                    <th>Status</th>
+                    <th>Block</th>
+                    <th>Gas Used</th>
+                    <th>Network</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body">
+                  <tr><td colspan="7" class="empty-cell">Loading blockchain transactions…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. FIRMWARE VERIFICATION SECTION -->
+        <section id="section-verification" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Firmware Verification Engine</h1>
+              <p class="section-desc">Backend independently compares device-reported SHA-256 digests against immutable blockchain records.</p>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Latest Verification Verdict</h2>
+                <span id="latest-verify-badge" class="badge badge-neutral">No Checks</span>
+              </div>
+              <div id="latest-verify-panel" class="verify-spotlight">
+                <div class="empty-state">No verification events recorded yet.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Run Software Verification Check</h2>
+                <span class="badge badge-info">ESP32 Endpoint Test</span>
+              </div>
+              <form id="verify-test-form" class="form-stack">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="verify-device-id">Device ID *</label>
+                    <input id="verify-device-id" type="text" placeholder="ESP32-NODE-01" required />
+                  </div>
+                  <div class="field">
+                    <label for="verify-version">Firmware Version *</label>
+                    <input id="verify-version" type="text" placeholder="1.0.0" required />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="verify-hash">Reported SHA-256 (64 lowercase hex) *</label>
+                  <input id="verify-hash" type="text" placeholder="64-char sha256 hex digest" required />
+                </div>
+                <div class="field">
+                  <label for="verify-device-status">Device-Reported Claim</label>
+                  <select id="verify-device-status">
+                    <option value="SUCCESS">SUCCESS</option>
+                    <option value="FAILED">FAILED</option>
+                    <option value="UNKNOWN">UNKNOWN</option>
+                  </select>
+                </div>
+                <button id="verify-submit-btn" class="btn btn-primary" type="submit">
+                  Verify Against Blockchain
+                </button>
+              </form>
+              <div id="verify-result-box" class="result-box hidden"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. VERIFICATION HISTORY SECTION -->
+        <section id="section-history" class="panel-section">
+          <div class="section-header">
+            <div>
+              <h1>Verification Audit History</h1>
+              <p class="section-desc">Complete SQLite log of every device verification check, expected hash, and security verdict.</p>
+            </div>
+            <div class="filter-bar">
+              <input id="history-device-filter" type="text" placeholder="Filter by Device ID…" />
+              <select id="history-status-filter">
+                <option value="">All Statuses</option>
+                <option value="VERIFIED">VERIFIED</option>
+                <option value="MISMATCH">MISMATCH</option>
+                <option value="UNREGISTERED">UNREGISTERED</option>
+                <option value="BLOCKCHAIN_UNAVAILABLE">BLOCKCHAIN_UNAVAILABLE</option>
+              </select>
+              <button id="history-filter-clear" class="btn btn-secondary btn-sm" type="button">Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device &amp; Version</th>
+                    <th>Reported SHA-256</th>
+                    <th>Trusted SHA-256</th>
+                    <th>Device Claim</th>
+                    <th>Backend Verdict</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body">
+                  <tr><td colspan="6" class="empty-cell">Loading verification logs…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
