@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # NEXMATRIX — Firmware Integrity Verification System
 
 **NEXMATRIX** is an end-to-end firmware integrity verification system built to protect ESP32-based IoT devices from unauthorized, corrupted, or tampered firmware using **SHA-256 cryptographic hashing**, **IPFS/Pinata decentralized storage**, **Ethereum-compatible smart contracts (Solidity + Hardhat)**, **FastAPI**, **SQLite**, and a **cybersecurity-themed Admin Dashboard**.
@@ -154,3 +155,6 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 - Local Hardhat accounts are strictly for local development and testing—never use them on public mainnets.
 - All admin write endpoints require the `X-API-Key` header matching `ADMIN_API_KEY`.
 - The ESP32 device communicates exclusively with FastAPI and never stores wallet keys or Pinata credentials.
+=======
+# NexMatrix
+>>>>>>> origin/main
