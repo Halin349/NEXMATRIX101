@@ -4,8 +4,8 @@
   "chainId": 31337,
   "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
   "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  "deploymentTxHash": "0xa17b138278dd37fde84d5201dbcf46e7051d6eff9539b4c47d6c022a6528d416",
-  "deployedAt": "2026-11-30T10:14:50.821Z",
+  "deploymentTxHash": "0x9eec317695e43cd6179ab7659baf016fe98e26d6d77c13e875e9893d1ac2a94e",
+  "deployedAt": "2026-12-07T04:57:34.591Z",
   "abi": [
     {
       "inputs": [
