@@ -5,7 +5,7 @@
   "contractAddress": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
   "ownerAddress": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
   "deploymentTxHash": "0x9eec317695e43cd6179ab7659baf016fe98e26d6d77c13e875e9893d1ac2a94e",
-  "deployedAt": "2026-12-07T04:57:34.591Z",
+  "deployedAt": "2026-12-08T15:40:23.636Z",
   "abi": [
     {
       "inputs": [
